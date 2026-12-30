@@ -1,136 +1,113 @@
-# DASH Benzeri Akış (Sıfırdan)
+# dash-player
 
-Videoyu **bölmeden**, her kaliteyi tek bir MP4 dosyası olarak bırakan bir sistem. XML manifest (`.mpd`) her parçanın dosyanın **hangi baytlarında** olduğunu listeler. Oynatıcı parçaları `Range: bytes=…` isteğiyle alır, sunucu `206 Partial Content` döner. Ses ve görüntü **ayrı izler** olarak akar ve tarayıcıda iki ayrı SourceBuffer'a beslenir.
+DASH'in nasıl çalıştığını anlamak için sıfırdan yazılmış küçük bir video akış sistemi. Paketleyici, HTTP sunucusu ve oynatıcı bir arada.
 
-Hiçbir akış kütüphanesi (dash.js, Shaka, mp4box.js, Express) kullanılmadı. Üretilen MPD **gerçek DASH standardına uygundur**.
+Burada video parçalara ayrılıp ayrı dosyalara yazılmıyor. Her kalite tek bir MP4 olarak duruyor, `manifest.mpd` de hangi parçanın dosyanın hangi baytlarında olduğunu söylüyor. Oynatıcı ihtiyacı olan kısmı `Range` isteğiyle alıyor. Ses ve görüntü de ayrı dosyalarda.
 
-## Nasıl çalışıyor?
+dash.js, Shaka, Express gibi kütüphaneler yok. Dışarıdan sadece ffmpeg kullanılıyor: videoyu kodlamak ve indirilen sesle görüntüyü birleştirmek için.
 
-```
-kaynak video ──► kodlama (ffmpeg) ──► paketleme ──► HTTP sunucusu ──► oynatıcı
-                 240p / 480p / 720p   .mpd bayt haritası
-```
+## Çalıştırma
 
-1. **Paketleyici** görüntüyü üç kalitede, sesi ayrı bir iz olarak kodlar. MP4 kutularını okuyup her parçanın bayt aralığını MPD'ye yazar.
-2. **Sunucu** `Range` isteklerine dosyanın yalnızca istenen kısmıyla yanıt verir.
-3. **Oynatıcı** MPD'yi okur, indirme hızını ölçer, görüntü kalitesini seçer (ABR) ve ses ile görüntüyü ayrı `SourceBuffer`'lara ekler.
-
-## Kurulum ve çalıştırma
-
-Gereken: **Node.js 18+**. ffmpeg'i ayrıca kurman gerekmez; sistemde yoksa `ffmpeg-static` paketi kullanılır.
+Node.js 18 veya üstü yeterli. Bilgisayarda ffmpeg yoksa `npm install` ile gelen `ffmpeg-static` kullanılıyor.
 
 ```bash
 git clone https://github.com/MertAliuynk/dash-player.git
 cd dash-player
-npm install            # ffmpeg-static (tek bağımlılık, sadece kodlama için)
-npm run ornek-video    # kaynak/ornek.mp4 test videosunu üretir
-npm run hazirla        # 3 kalitede kodlar, medya/ klasörünü üretir
-npm run sunucu         # http://localhost:8080
+npm install
+npm run ornek-video
+npm run hazirla
+npm run sunucu
 ```
 
-Tarayıcıda `http://localhost:8080` adresini aç ve ▶ düğmesine bas. Media Source Extensions destekleyen güncel bir masaüstü tarayıcı (Chrome, Edge, Firefox) gerekir.
+Sonra tarayıcıda http://localhost:8080 adresini aç. Chrome, Edge veya Firefox'un güncel bir sürümü olsun.
 
-Video dosyaları repoda yer almaz (`kaynak/`, `medya/`, `indirilenler/`); yukarıdaki komutlarla üretilir.
-
-Kendi videonu kullanmak için `ornek-video` adımını atla:
+`ornek-video` 60 saniyelik bir test videosu üretiyor. Kendi videonu denemek istersen o adımı atlayıp şunu çalıştır:
 
 ```bash
 npm run hazirla -- --girdi "C:\Videolar\tatil.mp4"
 ```
 
-## Komutlar ve seçenekler
+Videolar repoda yok, hepsi bu komutlarla bilgisayarında oluşuyor.
 
-| Komut | Görevi | Seçenekler |
-|---|---|---|
-| `npm run ornek-video` | Test videosu üretir | `--sure` saniye (60) |
-| `npm run hazirla` | Kodlar ve paketler | `--girdi` dosya, `--segment` saniye (4) |
-| `npm run sunucu` | HTTP sunucusunu başlatır | `--port` (8080), `--hiz` kbps sınırı, `--gecikme` ms |
-| `npm run indir` | Akışı indirip tek MP4 yapar (sunucu açıkken) | `--url` manifest adresi, `--kalite` ör. 480p |
+### Ayarlar
 
-Seçenekler `--` ile geçirilir: `npm run sunucu -- --port 9000 --hiz 1500 --gecikme 100`
+```bash
+npm run ornek-video -- --sure 120
+npm run hazirla -- --segment 2
+npm run sunucu -- --port 9000 --hiz 1500 --gecikme 100
+npm run indir -- --kalite 480p
+```
 
-Belirli bir ffmpeg kullanmak için `FFMPEG_YOLU` ortam değişkenine yolunu yaz.
+`--hiz` bağlantıyı kbps cinsinden sınırlıyor, `--gecikme` her isteğe milisaniye ekliyor. Başka bir ffmpeg kullanacaksan yolunu `FFMPEG_YOLU` ortam değişkenine yaz.
 
-## Neler üretiliyor?
+## Nasıl çalışıyor
+
+`hazirla` komutu şunları üretiyor:
 
 ```
 medya/
-├── manifest.mpd       ← XML: tüm temsilciler ve her parçanın bayt aralığı
-├── video-240p.mp4     ← SESSİZ görüntü, tek dosya: [ftyp][moov][moof][mdat][moof][mdat]...
-├── video-480p.mp4
-├── video-720p.mp4
-└── ses-128k.mp4       ← GÖRÜNTÜSÜZ ses, tek dosya
+  manifest.mpd
+  video-240p.mp4    sadece görüntü
+  video-480p.mp4
+  video-720p.mp4
+  ses-128k.mp4      sadece ses
 ```
 
-MPD'den bir kesit:
+Manifestin içi kabaca böyle:
 
 ```xml
 <Representation id="video-720p" bandwidth="2620000" codecs="avc1.4d401f" width="1280" height="720">
   <BaseURL>video-720p.mp4</BaseURL>
   <SegmentList timescale="15360">
-    <Initialization range="0-790"/>            <!-- ftyp+moov -->
+    <Initialization range="0-790"/>
     <SegmentTimeline>
-      <S t="0" d="61440" r="6"/>               <!-- 7 parça × 4 sn -->
-      <S t="430080" d="30720"/>                <!-- son parça 2 sn -->
+      <S t="0" d="61440" r="6"/>
+      <S t="430080" d="30720"/>
     </SegmentTimeline>
-    <SegmentURL mediaRange="791-1238121"/>      <!-- 1. parça bu baytlarda -->
+    <SegmentURL mediaRange="791-1238121"/>
     ...
 ```
 
-## Öne çıkan konular
+Oynatıcı 720p'nin ilk parçasını istediğinde sunucuya `Range: bytes=791-1238121` gönderiyor, sunucu da `206` ile sadece o kısmı döndürüyor.
 
-| Konu | Nerede |
-|---|---|
-| **Bayt aralığı adresleme**: dosya bölünmez, sadece indekslenir | [`araclar/hazirla.js`](araclar/hazirla.js) → `temsilciCikar()` |
-| **MPD hiyerarşisi**: Period › AdaptationSet › Representation, BaseURL kalıtımı, SegmentTimeline `r=` sıkıştırması | [`araclar/hazirla.js`](araclar/hazirla.js), [`istemci/js/mpd.js`](istemci/js/mpd.js) |
-| **Range zorunluluğu**: sunucu 200 dönerse indirme durdurulur (200 MB'ı boşa indirmemek için) | [`istemci/js/indirme.js`](istemci/js/indirme.js) |
-| **İki SourceBuffer**: `video.buffered` = iki tamponun kesişimi; en geride kalan iz belirler | [`istemci/js/oynatici.js`](istemci/js/oynatici.js) |
-| **Ses parça sınırları farklı**: AAC karesi 1024 örnek, yani parçalar 4.000 değil ~4.011 sn | `konumuHesapla()` |
-| **Ses için frag_keyframe kullanılmaz**: seste her kare anahtar karedir | [`araclar/hazirla.js`](araclar/hazirla.js) → `sesKodla()` |
-| **Hat ölçer**: paralel ses+görüntü indirmesi hattı paylaşır. Tek tek ölçmek hızı yarı yarıya düşük gösterir | `HatOlcer` sınıfı |
-| **Bant paylaşımı**: görüntü kalitesi seçilirken sesin kullandığı bant düşülür | `kaliteBelirle()` |
-| **Mux**: indirici ses ve görüntüyü ayrı indirir, ffmpeg `-c copy` ile birleştirir | [`araclar/indirici.js`](araclar/indirici.js) |
+Ses ve görüntü ayrı olduğu için tarayıcıda iki `SourceBuffer` var. Video ancak ikisinin de dolu olduğu yerde oynuyor. Parça sınırları da birebir aynı değil: AAC kareleri 1024 örnek olduğundan ses parçaları tam 4 saniyeye denk gelmiyor.
 
-## Dosya rehberi
+Hız ölçümünde de bir incelik var. Ses ve görüntü aynı anda inerken bağlantıyı paylaşıyor, her indirmeyi tek başına ölçersen internet olduğundan yavaş görünüyor. `oynatici.js` içindeki `HatOlcer` bunun için var, toplam trafiğe bakıyor.
 
-| Dosya | Görevi |
-|---|---|
-| [`araclar/mp4-kutu.js`](araclar/mp4-kutu.js) | MP4 kutu çözümleyici |
-| [`araclar/hazirla.js`](araclar/hazirla.js) | Kodlama, bayt aralıklarını çıkarma, MPD yazma |
-| [`araclar/ffmpeg-bul.js`](araclar/ffmpeg-bul.js) | ffmpeg'i bulma ve çalıştırma, komut satırı argümanları |
-| [`araclar/ornek-video.js`](araclar/ornek-video.js) | Test videosu üretimi |
-| [`araclar/indirici.js`](araclar/indirici.js) | MPD → ses ve görüntü → birleştirilmiş MP4 |
-| [`sunucu/sunucu.js`](sunucu/sunucu.js) | Framework'süz HTTP: Range/206/416, ETag/304, CORS, hız sınırlayıcı |
-| [`istemci/js/mpd.js`](istemci/js/mpd.js) | MPD çözümleyici |
-| [`istemci/js/indirme.js`](istemci/js/indirme.js) | Hız ölçümlü indirme, tekrar deneme |
-| [`istemci/js/abr.js`](istemci/js/abr.js) | Bant tahmini ve kalite seçimi |
-| [`istemci/js/oynatici.js`](istemci/js/oynatici.js) | MSE oynatıcı motoru |
-| [`istemci/js/ana.js`](istemci/js/ana.js) | Arayüz: tablolar ve grafikler |
+## Kurcalarken bakılacak şeyler
 
-## Denemen gerekenler
+- F12 > Network'te bir video isteğine tıkla. Aynı dosya her seferinde başka bir bayt aralığıyla isteniyor.
+- Kaliteyi elle değiştir. Görüntü tamponu yenileniyor, sese dokunulmuyor.
+- İnternet hızını 800 kbps yap. Görüntü kalitesi düşüyor, ses aynı kalıyor.
+- Sunucu açıkken `npm run indir` çalıştır. Önce ses ve görüntü ayrı iniyor, sonra tek MP4 oluyor.
 
-| Dene | Ne göreceksin |
-|---|---|
-| ▶ Oynat, sonra F12 > Network'te bir isteğe tıkla | Request Headers'ta `Range: bytes=…`, yanıtta `206` ve `Content-Range` |
-| Ağ istekleri tablosu | Aynı dosya (`video-720p.mp4`) her seferinde başka bir aralıkla isteniyor |
-| Tampon şeritleri | Görüntü ve ses tamponları ayrı doluyor. Oynatılabilir kısım ikisinin kesişimi |
-| Kaliteyi elle değiştir | Sadece görüntü tamponu yenileniyor, ses tamponuna hiç dokunulmuyor |
-| İnternet hızı → 800 kbps | ABR görüntü kalitesini düşürüyor, ses aynı kalıyor |
-| `npm run indir` | Önce iki ayrı dosya (sessiz video + ses), sonra birleştirilmiş MP4 |
+## Dosyalar
 
-## Kendin geliştirmek için alıştırmalar
+```
+araclar/hazirla.js        kodlama, bayt aralıkları, MPD yazma
+araclar/mp4-kutu.js       MP4 kutularını okuyan çözümleyici
+araclar/ornek-video.js    test videosu
+araclar/indirici.js       akışı indirip tek MP4 yapan araç
+araclar/ffmpeg-bul.js     ffmpeg'i bulup çalıştırma
+sunucu/sunucu.js          HTTP sunucusu, Range, ETag, hız sınırı
+istemci/js/oynatici.js    oynatıcının kendisi
+istemci/js/abr.js         hız tahmini ve kalite seçimi
+istemci/js/mpd.js         MPD çözümleyici
+istemci/js/indirme.js     indirme ve hız ölçümü
+istemci/js/ana.js         arayüz ve grafikler
+```
 
-1. **İkinci bir ses kalitesi ekle** (`SES_KALITELERI`'ne `{ ad: '64k', kbps: 64 }`). Oynatıcı ses için de ABR yapmaya hazır.
-2. **SegmentTemplate desteği:** `mpd.js`'e `$Number$` / `$Time$` şablon çözümlemesi ekle ve ayrı segment dosyalarından oluşan bir akışı oynat.
-3. **SegmentBase + sidx:** MPD'ye parça listesi yazmak yerine dosyanın başına `sidx` kutusu ekle. Oynatıcı önce onu indirip parçaları kendisi bulsun (YouTube'un eski yöntemi).
-4. **Tek istekte birden çok parça:** Ardışık parçaları tek bir büyük Range isteğiyle almak istek sayısını azaltır. Hız ölçümü nasıl etkilenir?
-5. **Canlı yayın:** `type="dynamic"` MPD üret ve `availabilityStartTime` ile zamana göre parça yayınla.
-6. **Çoklu dil:** Farklı `lang` değerli ikinci bir ses AdaptationSet'i ekle, arayüze dil seçimi koy.
+## Eksikler
 
-> ⚠️ İndirici öğrenme amaçlıdır. Yalnızca kendi sunucundaki veya indirme izni olan içeriklerde kullan.
+- Canlı yayın (`type="dynamic"`) yok.
+- `SegmentTemplate` ve `sidx` okunmuyor, sadece `SegmentList` destekleniyor.
+- Tek ses kalitesi var, dil seçimi yok.
+
+`indir` komutu, indirme araçlarının akışı nasıl yakaladığını göstermek için var. İzin almadığın içeriklerde kullanma.
 
 ## Kaynaklar
 
-- DASH standardı: ISO/IEC 23009-1 · [DASH-IF yönergeleri](https://dashif.org/guidelines/)
-- MP4 kutu formatı: ISO/IEC 14496-12
-- [MDN: Media Source Extensions API](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API)
+- [DASH-IF yönergeleri](https://dashif.org/guidelines/)
+- [MDN, Media Source Extensions](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API)
+
+HLS ile yapılmış hâli: [hls-player](https://github.com/MertAliuynk/hls-player)
