@@ -1,0 +1,13 @@
+node_modules/
+
+kaynak/
+medya/
+indirilenler/
+*.gecici-*.mp4
+
+*.log
+.env
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

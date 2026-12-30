@@ -1,0 +1,135 @@
+:root {
+  --zemin: #f4f5f7;
+  --kart: #ffffff;
+  --cizgi: #dfe2e7;
+  --yazi: #1b1f24;
+  --soluk: #66707c;
+  --vurgu: #2563eb;
+  --vurgu-acik: #93b4f5;
+  --iyi: #16a34a;
+  --uyari: #d97706;
+  --kotu: #dc2626;
+  --mor: #7c3aed;
+  --yazi-tipi: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --es-genislik: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zemin: #0f1216;
+    --kart: #181c22;
+    --cizgi: #2a3038;
+    --yazi: #e6e9ee;
+    --soluk: #8b95a1;
+    --vurgu: #60a5fa;
+    --vurgu-acik: #2c4a75;
+    --iyi: #4ade80;
+    --uyari: #fbbf24;
+    --kotu: #f87171;
+    --mor: #a78bfa;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--zemin);
+  color: var(--yazi);
+  font: 14px/1.5 var(--yazi-tipi);
+}
+
+.ust { padding: 20px 16px 4px; max-width: 1400px; margin: 0 auto; }
+.ust h1 { margin: 0; font-size: 22px; }
+.ust p { margin: 4px 0 0; color: var(--soluk); }
+.rozet {
+  font-size: 12px; font-weight: 600; vertical-align: middle;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--vurgu); color: var(--kart);
+}
+
+.duzen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  padding: 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.genis { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .duzen { grid-template-columns: minmax(0, 1fr); }
+}
+
+.sahne, .panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 10px;
+}
+
+.kart {
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.kart h2 { margin: 0 0 8px; font-size: 14px; }
+.kart h2 small { font-weight: 400; color: var(--soluk); margin-left: 6px; }
+
+.kontroller { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.kontroller label { display: flex; flex-direction: column; font-size: 12px; color: var(--soluk); gap: 2px; }
+
+button, select {
+  font: inherit;
+  color: var(--yazi);
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--vurgu); }
+button.birincil { background: var(--vurgu); border-color: var(--vurgu); color: var(--kart); font-weight: 600; }
+select:disabled { opacity: .5; cursor: not-allowed; }
+
+.cizim { width: 100%; display: block; }
+
+.durum { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.durum dt { color: var(--soluk); }
+.durum dd { margin: 0; font-family: var(--es-genislik); text-align: right; }
+
+.olaylar {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 320px; overflow-y: auto;
+  font-size: 12px; font-family: var(--es-genislik);
+}
+.olaylar li { padding: 3px 0; border-bottom: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+.olaylar li.hata { color: var(--kotu); }
+.olaylar li.kalite { color: var(--mor); }
+.olaylar time { color: var(--soluk); margin-right: 6px; }
+
+.tablo-kap { max-height: 360px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--es-genislik); }
+th { text-align: left; color: var(--soluk); font-weight: 500; position: sticky; top: 0; background: var(--kart); }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--cizgi); white-space: nowrap; }
+td.sayi, th.sayi { text-align: right; }
+tr.iptal td { color: var(--kotu); text-decoration: line-through; }
+
+.etiket { padding: 1px 6px; border-radius: 4px; font-size: 11px; background: var(--cizgi); }
+.etiket.segment { background: var(--vurgu); color: var(--kart); }
+.etiket.init { background: var(--mor); color: var(--kart); }
+.etiket.liste, .etiket.ana-liste, .etiket.manifest { background: var(--uyari); color: var(--kart); }
+
+.etiket.ses { background: var(--iyi); color: var(--kart); }
+
+code { font-family: var(--es-genislik); font-size: .92em; padding: 0 4px; border-radius: 4px; background: var(--cizgi); }
+
+.mpd {
+  margin: 0; max-height: 420px; overflow: auto;
+  font: 12px/1.45 var(--es-genislik);
+  white-space: pre; color: var(--soluk);
+}

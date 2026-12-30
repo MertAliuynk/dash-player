@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DASH Benzeri Oynatıcı</title>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header class="ust">
+    <h1>Bayt Bayt Video <span class="rozet">DASH benzeri</span></h1>
+    <p>Her kalite tek bir dosya. Oynatıcı parçaları <code>Range</code> isteğiyle dosyanın içinden istiyor. Ses ve görüntü ayrı akıyor.</p>
+  </header>
+
+  <main class="duzen">
+    <section class="sahne">
+      <video id="video" controls muted playsinline></video>
+
+      <div class="kontroller">
+        <button id="oynatBtn" class="birincil">▶ MPD'yi yükle ve oynat</button>
+
+        <label>Görüntü kalitesi
+          <select id="kaliteSec" disabled>
+            <option value="oto">Otomatik (ABR)</option>
+          </select>
+        </label>
+
+        <label title="Sunucu tarafında bağlantı hızını sınırlar">İnternet hızı
+          <select id="hizSec">
+            <option value="0">Sınırsız</option>
+            <option value="8000">8 Mbps</option>
+            <option value="3000">3 Mbps</option>
+            <option value="1500">1.5 Mbps</option>
+            <option value="800">800 kbps</option>
+            <option value="400">400 kbps (çok yavaş)</option>
+          </select>
+        </label>
+        <label title="Her isteğe eklenen gecikme (ping)">Ping
+          <select id="gecikmeSec">
+            <option value="0">0 ms</option>
+            <option value="50">50 ms</option>
+            <option value="200">200 ms</option>
+            <option value="500">500 ms</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="kart">
+        <h2>Tamponlar <small>görüntü ve ses ayrı ayrı. Oynatılabilen kısım ikisinin kesişimi</small></h2>
+        <canvas id="tamponCizim" class="cizim" height="96"></canvas>
+      </div>
+
+      <div class="kart">
+        <h2>Bant genişliği <small>noktalar: ölçülen hız, çizgi: ABR tahmini, kesikli: görüntü kalitelerinin ihtiyacı</small></h2>
+        <canvas id="bantCizim" class="cizim" height="180"></canvas>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="kart">
+        <h2>Anlık durum</h2>
+        <dl id="durum" class="durum"></dl>
+      </div>
+      <div class="kart">
+        <h2>Olaylar</h2>
+        <ol id="olaylar" class="olaylar"></ol>
+      </div>
+    </aside>
+
+    <section class="kart genis">
+      <h2>Ağ istekleri <small>"Aralık" sütunu, isteğin Range başlığı. En yenisi üstte</small></h2>
+      <div class="tablo-kap">
+        <table>
+          <thead>
+            <tr><th>İz</th><th>Tür</th><th>Kalite</th><th>Dosya</th><th>Aralık (Range)</th><th class="sayi">Boyut</th><th class="sayi">Süre</th><th class="sayi">Hız</th></tr>
+          </thead>
+          <tbody id="istekler"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="kart genis">
+      <h2>Manifest (MPD) <small>oynatıcının indirdiği XML. Tüm parçaların haritası</small></h2>
+      <pre id="mpdMetni" class="mpd">Henüz yüklenmedi</pre>
+    </section>
+  </main>
+
+  <script type="module" src="js/ana.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "dash-benzeri-akis",
+  "version": "1.0.0",
+  "description": "Sıfırdan yazılmış DASH benzeri video akışı: bayt aralıklı MPD paketleyici, Range destekli HTTP sunucusu ve ayrı ses/görüntü izli MSE oynatıcı",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "ornek-video": "node araclar/ornek-video.js",
+    "hazirla": "node araclar/hazirla.js",
+    "sunucu": "node sunucu/sunucu.js",
+    "indir": "node araclar/indirici.js",
+    "hepsi": "npm run ornek-video && npm run hazirla && npm run sunucu"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.2.0"
+  }
+}
